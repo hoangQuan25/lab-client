@@ -1,4 +1,7 @@
-import { validateBookmarkInput } from "@/lib/validation/bookmark";
+import {
+  normalizeTags,
+  validateBookmarkInput,
+} from "@/lib/validation/bookmark";
 import {
   ApiError,
   type Bookmark,
@@ -9,8 +12,31 @@ import {
 
 const MOCK_BOOKMARKS_STORAGE_KEY = "my_bookmark.mock_bookmarks";
 
+interface LegacyStoredBookmark extends Omit<Bookmark, "tags"> {
+  tags?: string[];
+  tag?: string | null;
+}
+
 function isBrowser(): boolean {
   return typeof window !== "undefined";
+}
+
+function migrateStoredBookmark(item: LegacyStoredBookmark): Bookmark {
+  const tags = Array.isArray(item.tags)
+    ? normalizeTags(item.tags)
+    : item.tag
+      ? normalizeTags([item.tag])
+      : [];
+
+  return {
+    id: item.id,
+    title: item.title,
+    url: item.url,
+    tags,
+    isFavorite: Boolean(item.isFavorite),
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  };
 }
 
 function readMockBookmarks(): Bookmark[] {
@@ -24,8 +50,8 @@ function readMockBookmarks(): Bookmark[] {
   }
 
   try {
-    const parsed = JSON.parse(raw) as Bookmark[];
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed = JSON.parse(raw) as LegacyStoredBookmark[];
+    return Array.isArray(parsed) ? parsed.map(migrateStoredBookmark) : [];
   } catch {
     return [];
   }
@@ -53,19 +79,16 @@ function sortBookmarksDesc(items: Bookmark[]): Bookmark[] {
   });
 }
 
-function normalizeTag(tag?: string | null): string | null {
-  const trimmed = tag?.trim() ?? "";
-  return trimmed ? trimmed : null;
-}
-
 export async function mockListBookmarks(
   params?: BookmarkFilterParams,
 ): Promise<Bookmark[]> {
   let items = sortBookmarksDesc(readMockBookmarks());
 
-  const tagFilter = params?.tag?.trim();
-  if (tagFilter) {
-    items = items.filter((item) => item.tag === tagFilter);
+  const tagFilters = normalizeTags(params?.tags);
+  if (tagFilters.length > 0) {
+    items = items.filter((item) =>
+      tagFilters.every((filterTag) => item.tags.includes(filterTag)),
+    );
   }
 
   if (typeof params?.favorite === "boolean") {
@@ -78,10 +101,11 @@ export async function mockListBookmarks(
 export async function mockCreateBookmark(
   payload: CreateBookmarkRequest,
 ): Promise<Bookmark> {
+  const normalizedTags = normalizeTags(payload.tags);
   const errors = validateBookmarkInput({
     title: payload.title,
     url: payload.url,
-    tag: payload.tag,
+    tags: normalizedTags,
   });
 
   if (Object.keys(errors).length > 0) {
@@ -103,7 +127,7 @@ export async function mockCreateBookmark(
     id: nextId,
     title: payload.title.trim(),
     url: payload.url.trim(),
-    tag: normalizeTag(payload.tag),
+    tags: normalizedTags,
     isFavorite: Boolean(payload.isFavorite),
     createdAt: now,
     updatedAt: now,
@@ -131,15 +155,18 @@ export async function mockUpdateBookmark(
   }
 
   const current = existing[index];
-  const nextTitle = payload.title !== undefined && payload.title !== null
-    ? payload.title
-    : current.title;
-  const nextUrl = payload.url !== undefined && payload.url !== null
-    ? payload.url
-    : current.url;
-  const nextTag = payload.tag !== undefined && payload.tag !== null
-    ? normalizeTag(payload.tag)
-    : current.tag;
+  const nextTitle =
+    payload.title !== undefined && payload.title !== null
+      ? payload.title
+      : current.title;
+  const nextUrl =
+    payload.url !== undefined && payload.url !== null
+      ? payload.url
+      : current.url;
+  const nextTags =
+    payload.tags !== undefined && payload.tags !== null
+      ? normalizeTags(payload.tags)
+      : current.tags;
   const nextFavorite =
     payload.isFavorite !== undefined && payload.isFavorite !== null
       ? payload.isFavorite
@@ -148,7 +175,7 @@ export async function mockUpdateBookmark(
   const errors = validateBookmarkInput({
     title: nextTitle,
     url: nextUrl,
-    tag: nextTag,
+    tags: nextTags,
   });
 
   if (Object.keys(errors).length > 0) {
@@ -165,7 +192,7 @@ export async function mockUpdateBookmark(
     ...current,
     title: nextTitle.trim(),
     url: nextUrl.trim(),
-    tag: nextTag,
+    tags: nextTags,
     isFavorite: nextFavorite,
     updatedAt: new Date().toISOString(),
   };

@@ -6,6 +6,7 @@ import {
   mockUpdateBookmark,
 } from "@/lib/api/mock-bookmarks";
 import { env } from "@/lib/config/env";
+import { normalizeTags } from "@/lib/validation/bookmark";
 import type {
   Bookmark,
   BookmarkFilterParams,
@@ -21,9 +22,8 @@ function buildFilterQuery(params?: BookmarkFilterParams): string {
   }
 
   const searchParams = new URLSearchParams();
-  const trimmedTag = params.tag?.trim();
-  if (trimmedTag) {
-    searchParams.set("tag", trimmedTag);
+  for (const tag of normalizeTags(params.tags)) {
+    searchParams.append("tags", tag);
   }
 
   if (typeof params.favorite === "boolean") {

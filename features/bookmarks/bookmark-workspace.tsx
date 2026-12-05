@@ -36,7 +36,7 @@ export function BookmarkWorkspace() {
   const [busyId, setBusyId] = useState<number | null>(null);
 
   const [tagInput, setTagInput] = useState("");
-  const [activeTag, setActiveTag] = useState("");
+  const [activeTags, setActiveTags] = useState<string[]>([]);
   const [favoriteFilter, setFavoriteFilter] =
     useState<FavoriteFilterValue>("all");
   const [reloadNonce, setReloadNonce] = useState(0);
@@ -48,8 +48,8 @@ export function BookmarkWorkspace() {
     setKnownTags((prev) => {
       const next = new Set(prev);
       for (const item of items) {
-        if (item.tag) {
-          next.add(item.tag);
+        for (const tag of item.tags ?? []) {
+          next.add(tag);
         }
       }
       return Array.from(next).sort((a, b) => a.localeCompare(b));
@@ -63,7 +63,7 @@ export function BookmarkWorkspace() {
 
     const controller = new AbortController();
     const params: BookmarkFilterParams = {
-      tag: activeTag || undefined,
+      tags: activeTags.length > 0 ? activeTags : undefined,
       favorite: toFavoriteParam(favoriteFilter),
     };
 
@@ -100,25 +100,28 @@ export function BookmarkWorkspace() {
     return () => {
       controller.abort();
     };
-  }, [status, activeTag, favoriteFilter, reloadNonce, mergeKnownTags]);
+  }, [status, activeTags, favoriteFilter, reloadNonce, mergeKnownTags]);
 
   function triggerReload() {
     setReloadNonce((n) => n + 1);
   }
 
-  function handleApplyTag(tag: string) {
-    setActiveTag(tag);
+  function handleApplyTags(tags: string[]) {
+    setActiveTags(tags);
+    setTagInput(tags.join(", "));
   }
 
-  function handleSelectTagFromCard(tag: string) {
-    const nextTag = activeTag === tag ? "" : tag;
-    setTagInput(nextTag);
-    setActiveTag(nextTag);
+  function handleToggleTag(tag: string) {
+    const nextTags = activeTags.includes(tag)
+      ? activeTags.filter((item) => item !== tag)
+      : [...activeTags, tag];
+    setActiveTags(nextTags);
+    setTagInput(nextTags.join(", "));
   }
 
   function handleResetFilters() {
     setTagInput("");
-    setActiveTag("");
+    setActiveTags([]);
     setFavoriteFilter("all");
   }
 
@@ -137,12 +140,11 @@ export function BookmarkWorkspace() {
       const updated = await updateBookmark(editingBookmark.id, {
         title: values.title,
         url: values.url,
-        // Backend clears tag to null only when an empty string is explicitly sent.
-        tag: values.tag === "" ? "" : values.tag,
+        tags: values.tags,
         isFavorite: values.isFavorite,
       });
 
-      if (updated.tag) {
+      if (updated.tags.length > 0) {
         mergeKnownTags([updated]);
       }
       triggerReload();
@@ -150,11 +152,11 @@ export function BookmarkWorkspace() {
       const created = await createBookmark({
         title: values.title,
         url: values.url,
-        tag: values.tag || null,
+        tags: values.tags,
         isFavorite: values.isFavorite,
       });
 
-      if (created.tag) {
+      if (created.tags.length > 0) {
         mergeKnownTags([created]);
       }
       triggerReload();
@@ -207,7 +209,7 @@ export function BookmarkWorkspace() {
   if (status === "loading") {
     return (
       <section className="flex flex-1 items-center justify-center py-12">
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-slate-500 dark:text-slate-400">
           Đang kiểm tra trạng thái đăng nhập...
         </p>
       </section>
@@ -217,13 +219,14 @@ export function BookmarkWorkspace() {
   if (status !== "authenticated" || !user) {
     return (
       <section className="flex flex-1 flex-col items-start justify-center gap-6 py-12">
-        <span className="rounded-full border border-zinc-200 px-3 py-1 text-xs font-medium text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+        <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-blue-700 dark:border-sky-800/80 dark:bg-sky-950/60 dark:text-sky-300">
           Next.js Static Export · Amazon Cognito · Spring Boot API
         </span>
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl dark:text-zinc-50">
-          Quản lý bookmark cá nhân với my-bookmark
+        <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
+          Quản lý bookmark cá nhân với{" "}
+          <span className="text-blue-600 dark:text-blue-400">my-bookmark</span>
         </h1>
-        <p className="max-w-xl text-base leading-7 text-zinc-600 dark:text-zinc-400">
+        <p className="max-w-xl text-base leading-7 text-slate-600 dark:text-slate-400">
           Lưu trữ, gắn nhãn và đánh dấu yêu thích các đường dẫn tài liệu quan
           trọng của bạn với dữ liệu được cô lập riêng theo từng tài khoản.
         </p>
@@ -240,13 +243,13 @@ export function BookmarkWorkspace() {
         <div className="flex flex-wrap gap-3">
           <Link
             href="/login"
-            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+            className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400"
           >
             Đăng nhập
           </Link>
           <Link
             href="/register"
-            className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-100 dark:hover:bg-zinc-900"
+            className="rounded-md border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
           >
             Tạo tài khoản
           </Link>
@@ -255,18 +258,22 @@ export function BookmarkWorkspace() {
     );
   }
 
-  const hasActiveFilters = Boolean(activeTag || favoriteFilter !== "all");
+  const hasActiveFilters = Boolean(
+    activeTags.length > 0 || favoriteFilter !== "all",
+  );
 
   return (
     <section className="flex flex-1 flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">
             Bookmark của bạn
           </h1>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             {bookmarks.length} bookmark
-            {activeTag ? ` · nhãn #${activeTag}` : ""}
+            {activeTags.length > 0
+              ? ` · nhãn ${activeTags.map((tag) => `#${tag}`).join(", ")}`
+              : ""}
             {favoriteFilter === "true"
               ? " · chỉ yêu thích"
               : favoriteFilter === "false"
@@ -277,7 +284,7 @@ export function BookmarkWorkspace() {
       </div>
 
       {authMode === "mock" && (
-        <div className="rounded-lg border border-sky-300 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
+        <div className="rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-blue-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
           Đang chạy ở chế độ <strong>Mock Local</strong> — dữ liệu bookmark được
           lưu tạm trong <code>localStorage</code> trên trình duyệt thay vì gọi
           Backend API.
@@ -285,13 +292,14 @@ export function BookmarkWorkspace() {
       )}
 
       <BookmarkFilters
-        activeTag={activeTag}
+        activeTags={activeTags}
         tagInput={tagInput}
         favoriteFilter={favoriteFilter}
         availableTags={knownTags}
         loading={loading}
         onTagInputChange={setTagInput}
-        onApplyTag={handleApplyTag}
+        onApplyTags={handleApplyTags}
+        onToggleTag={handleToggleTag}
         onChangeFavorite={setFavoriteFilter}
         onRefresh={triggerReload}
         onCreateClick={handleOpenCreate}
@@ -323,17 +331,19 @@ export function BookmarkWorkspace() {
       )}
 
       {loading && bookmarks.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-zinc-200 py-16 dark:border-zinc-800">
-          <p className="text-sm text-zinc-500">Đang tải danh sách bookmark...</p>
+        <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-sky-200 bg-white/60 py-16 dark:border-slate-800 dark:bg-slate-900/40">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Đang tải danh sách bookmark...
+          </p>
         </div>
       ) : bookmarks.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-zinc-200 px-6 py-16 text-center dark:border-zinc-800">
-          <p className="text-base font-medium text-zinc-900 dark:text-zinc-100">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-sky-200 bg-white/60 px-6 py-16 text-center dark:border-slate-800 dark:bg-slate-900/40">
+          <p className="text-base font-medium text-slate-900 dark:text-slate-100">
             {hasActiveFilters
               ? "Không có bookmark nào khớp bộ lọc hiện tại"
               : "Bạn chưa có bookmark nào"}
           </p>
-          <p className="max-w-md text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="max-w-md text-sm text-slate-500 dark:text-slate-400">
             {hasActiveFilters
               ? "Thử xóa bộ lọc nhãn hoặc đổi trạng thái yêu thích để xem lại toàn bộ danh sách."
               : "Hãy lưu đường dẫn đầu tiên của bạn để dễ dàng tìm lại khi cần."}
@@ -342,7 +352,7 @@ export function BookmarkWorkspace() {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="mt-1 rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900"
+              className="mt-1 rounded-md border border-blue-200 bg-sky-50 px-4 py-2 text-sm font-medium text-blue-700 transition-colors hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:bg-sky-900/70"
             >
               Đặt lại bộ lọc
             </button>
@@ -350,7 +360,7 @@ export function BookmarkWorkspace() {
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="mt-1 rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+              className="mt-1 rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
             >
               + Thêm bookmark đầu tiên
             </button>
@@ -362,11 +372,12 @@ export function BookmarkWorkspace() {
             <BookmarkCard
               key={bookmark.id}
               bookmark={bookmark}
+              activeTags={activeTags}
               busy={busyId === bookmark.id}
               onToggleFavorite={handleToggleFavorite}
               onEdit={handleOpenEdit}
               onDelete={handleDelete}
-              onSelectTag={handleSelectTagFromCard}
+              onSelectTag={handleToggleTag}
             />
           ))}
         </div>

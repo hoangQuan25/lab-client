@@ -7,7 +7,35 @@ export const BOOKMARK_LIMITS = {
 export interface BookmarkFieldErrors {
   title?: string;
   url?: string;
-  tag?: string;
+  tags?: string;
+}
+
+export function normalizeTags(tags?: readonly string[] | null): string[] {
+  if (!tags || tags.length === 0) {
+    return [];
+  }
+
+  const seen = new Set<string>();
+  const normalized: string[] = [];
+
+  for (const rawTag of tags) {
+    const trimmed = rawTag.trim();
+    if (!trimmed || seen.has(trimmed)) {
+      continue;
+    }
+    seen.add(trimmed);
+    normalized.push(trimmed);
+  }
+
+  return normalized;
+}
+
+export function parseTagsInput(raw: string): string[] {
+  if (!raw.trim()) {
+    return [];
+  }
+
+  return normalizeTags(raw.split(","));
 }
 
 export function isValidHttpUrl(value: string): boolean {
@@ -30,7 +58,7 @@ export function isValidHttpUrl(value: string): boolean {
 export function validateBookmarkInput(input: {
   title: string;
   url: string;
-  tag?: string | null;
+  tags?: readonly string[] | string | null;
 }): BookmarkFieldErrors {
   const errors: BookmarkFieldErrors = {};
 
@@ -50,9 +78,15 @@ export function validateBookmarkInput(input: {
     errors.url = "URL phải hợp lệ và bắt đầu bằng http:// hoặc https://.";
   }
 
-  const trimmedTag = input.tag?.trim() ?? "";
-  if (trimmedTag.length > BOOKMARK_LIMITS.TAG_MAX_LENGTH) {
-    errors.tag = `Nhãn (tag) tối đa ${BOOKMARK_LIMITS.TAG_MAX_LENGTH} ký tự.`;
+  const normalizedTags =
+    typeof input.tags === "string"
+      ? parseTagsInput(input.tags)
+      : normalizeTags(input.tags);
+
+  if (
+    normalizedTags.some((tag) => tag.length > BOOKMARK_LIMITS.TAG_MAX_LENGTH)
+  ) {
+    errors.tags = `Mỗi nhãn (tag) tối đa ${BOOKMARK_LIMITS.TAG_MAX_LENGTH} ký tự.`;
   }
 
   return errors;

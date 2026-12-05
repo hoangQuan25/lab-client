@@ -2,7 +2,7 @@ export interface Bookmark {
   id: number;
   title: string;
   url: string;
-  tag: string | null;
+  tags: string[];
   isFavorite: boolean;
   createdAt: string;
   updatedAt: string;
@@ -11,22 +11,22 @@ export interface Bookmark {
 export interface CreateBookmarkRequest {
   title: string;
   url: string;
-  tag?: string | null;
+  tags?: string[] | null;
   isFavorite?: boolean;
 }
 
 /**
  * Partial update payload for PUT /api/v1/bookmarks/{id}.
- * Omitted or null fields preserve the current value; send `tag: ""` to clear `tag` to null.
+ * Omitted or null fields preserve current tags; send `tags: []` to clear all tags.
  */
 export interface UpdateBookmarkRequest {
   title?: string | null;
   url?: string | null;
-  tag?: string | null;
+  tags?: string[] | null;
   isFavorite?: boolean | null;
 }
 
 export interface BookmarkFilterParams {
-  tag?: string;
+  tags?: string[];
   favorite?: boolean;
 }
