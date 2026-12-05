@@ -1,17 +1,19 @@
 "use client";
 
 import type { FormEvent } from "react";
+import { parseTagsInput } from "@/lib/validation/bookmark";
 
 export type FavoriteFilterValue = "all" | "true" | "false";
 
 interface BookmarkFiltersProps {
-  activeTag: string;
+  activeTags: string[];
   tagInput: string;
   favoriteFilter: FavoriteFilterValue;
   availableTags: string[];
   loading: boolean;
   onTagInputChange: (value: string) => void;
-  onApplyTag: (tag: string) => void;
+  onApplyTags: (tags: string[]) => void;
+  onToggleTag: (tag: string) => void;
   onChangeFavorite: (value: FavoriteFilterValue) => void;
   onRefresh: () => void;
   onCreateClick: () => void;
@@ -24,35 +26,30 @@ const FAVORITE_OPTIONS: { value: FavoriteFilterValue; label: string }[] = [
 ];
 
 export function BookmarkFilters({
-  activeTag,
+  activeTags,
   tagInput,
   favoriteFilter,
   availableTags,
   loading,
   onTagInputChange,
-  onApplyTag,
+  onApplyTags,
+  onToggleTag,
   onChangeFavorite,
   onRefresh,
   onCreateClick,
 }: BookmarkFiltersProps) {
   function handleTagSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onApplyTag(tagInput.trim());
+    onApplyTags(parseTagsInput(tagInput));
   }
 
-  function handleSelectTag(tag: string) {
-    const nextTag = activeTag === tag ? "" : tag;
-    onTagInputChange(nextTag);
-    onApplyTag(nextTag);
-  }
-
-  function handleClearTag() {
+  function handleClearTags() {
     onTagInputChange("");
-    onApplyTag("");
+    onApplyTags([]);
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="flex flex-col gap-3 rounded-xl border border-sky-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900/90">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <form
           onSubmit={handleTagSubmit}
@@ -62,23 +59,23 @@ export function BookmarkFilters({
             type="text"
             value={tagInput}
             onChange={(e) => onTagInputChange(e.target.value)}
-            placeholder="Lọc theo tag chính xác (vd: aws, java)..."
+            placeholder="Lọc theo nhiều tag (vd: aws, cognito)..."
             aria-label="Lọc theo nhãn"
-            className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-950 outline-none focus:border-zinc-900 sm:max-w-xs dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-300"
+            className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 sm:max-w-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-50 dark:focus:border-blue-400"
           />
           <button
             type="submit"
             disabled={loading}
-            className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900"
+            className="rounded-md border border-blue-200 bg-sky-50 px-3 py-1.5 text-sm font-medium text-blue-700 transition-colors hover:bg-sky-100 disabled:opacity-50 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:bg-sky-900/70"
           >
             Lọc
           </button>
-          {(activeTag || tagInput) && (
+          {(activeTags.length > 0 || tagInput) && (
             <button
               type="button"
               disabled={loading}
-              onClick={handleClearTag}
-              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
+              onClick={handleClearTags}
+              className="rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
             >
               Xóa lọc
             </button>
@@ -89,7 +86,7 @@ export function BookmarkFilters({
           <div
             role="group"
             aria-label="Lọc theo yêu thích"
-            className="inline-flex rounded-md border border-zinc-200 p-0.5 dark:border-zinc-800"
+            className="inline-flex rounded-md border border-sky-200/80 bg-sky-50/50 p-0.5 dark:border-slate-700 dark:bg-slate-950"
           >
             {FAVORITE_OPTIONS.map((option) => {
               const selected = favoriteFilter === option.value;
@@ -101,8 +98,8 @@ export function BookmarkFilters({
                   onClick={() => onChangeFavorite(option.value)}
                   className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                     selected
-                      ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-                      : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50"
+                      ? "bg-blue-600 text-white dark:bg-blue-500 dark:text-white"
+                      : "text-slate-600 hover:text-blue-700 dark:text-slate-400 dark:hover:text-sky-300"
                   }`}
                 >
                   {option.label}
@@ -115,7 +112,7 @@ export function BookmarkFilters({
             type="button"
             disabled={loading}
             onClick={onRefresh}
-            className="rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-900"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-sky-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             Làm mới
           </button>
@@ -123,7 +120,7 @@ export function BookmarkFilters({
           <button
             type="button"
             onClick={onCreateClick}
-            className="rounded-md bg-zinc-900 px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+            className="rounded-md bg-emerald-600 px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
           >
             + Thêm bookmark
           </button>
@@ -131,20 +128,22 @@ export function BookmarkFilters({
       </div>
 
       {availableTags.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-zinc-100 pt-2.5 dark:border-zinc-900">
-          <span className="mr-1 text-xs text-zinc-500">Nhãn:</span>
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5 dark:border-slate-800">
+          <span className="mr-1 text-xs text-slate-500 dark:text-slate-400">
+            Nhãn (AND):
+          </span>
           {availableTags.map((tag) => {
-            const isSelected = activeTag === tag;
+            const isSelected = activeTags.includes(tag);
             return (
               <button
                 key={tag}
                 type="button"
                 disabled={loading}
-                onClick={() => handleSelectTag(tag)}
-                className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                onClick={() => onToggleTag(tag)}
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors ${
                   isSelected
-                    ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-                    : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                    ? "border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950"
+                    : "border-sky-200 bg-sky-50 text-blue-700 hover:bg-sky-100 dark:border-sky-800/80 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:bg-sky-900/70"
                 }`}
               >
                 #{tag}

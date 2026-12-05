@@ -104,12 +104,12 @@ export function LoginForm() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="mx-auto flex w-full max-w-md flex-col gap-6 rounded-xl border border-sky-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">
           {needsConfirmation ? "Xác nhận email" : "Đăng nhập"}
         </h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-slate-600 dark:text-slate-400">
           {needsConfirmation
             ? `Nhập mã xác nhận đã được gửi tới ${email}.`
             : "Đăng nhập vào tài khoản my-bookmark của bạn."}
@@ -127,7 +127,7 @@ export function LoginForm() {
       )}
 
       {authMode === "mock" && (
-        <div className="rounded-lg border border-sky-300 bg-sky-50 p-3 text-xs text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
+        <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-blue-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
           Đang chạy ở chế độ <strong>Auth Mock (Local Dev)</strong> — có thể
           đăng nhập bằng bất kỳ email hợp lệ và mật khẩu nào.
         </div>
@@ -153,7 +153,7 @@ export function LoginForm() {
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="login-email"
-              className="text-sm font-medium text-zinc-800 dark:text-zinc-200"
+              className="text-sm font-medium text-slate-800 dark:text-slate-200"
             >
               Email
             </label>
@@ -165,14 +165,14 @@ export function LoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-300"
+              className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-50 dark:focus:border-blue-400"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="login-password"
-              className="text-sm font-medium text-zinc-800 dark:text-zinc-200"
+              className="text-sm font-medium text-slate-800 dark:text-slate-200"
             >
               Mật khẩu
             </label>
@@ -184,14 +184,14 @@ export function LoginForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-300"
+              className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-50 dark:focus:border-blue-400"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting || !isConfigured}
-            className="mt-1 rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+            className="mt-1 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-500 dark:hover:bg-blue-400"
           >
             {submitting ? "Đang đăng nhập..." : "Đăng nhập"}
           </button>
@@ -201,7 +201,7 @@ export function LoginForm() {
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="login-confirm-code"
-              className="text-sm font-medium text-zinc-800 dark:text-zinc-200"
+              className="text-sm font-medium text-slate-800 dark:text-slate-200"
             >
               Mã xác nhận (OTP)
             </label>
@@ -213,14 +213,14 @@ export function LoginForm() {
               value={confirmationCode}
               onChange={(e) => setConfirmationCode(e.target.value)}
               placeholder="123456"
-              className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:focus:border-zinc-300"
+              className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-50 dark:focus:border-blue-400"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+            className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
           >
             {submitting ? "Đang xác nhận..." : "Xác nhận & Đăng nhập"}
           </button>
@@ -230,7 +230,7 @@ export function LoginForm() {
               type="button"
               disabled={submitting}
               onClick={handleResendCode}
-              className="font-medium text-zinc-700 underline underline-offset-4 hover:text-zinc-950 disabled:opacity-50 dark:text-zinc-300 dark:hover:text-zinc-50"
+              className="font-medium text-blue-600 underline underline-offset-4 hover:text-blue-700 disabled:opacity-50 dark:text-sky-400 dark:hover:text-sky-300"
             >
               Gửi lại mã xác nhận
             </button>
@@ -241,7 +241,7 @@ export function LoginForm() {
                 setErrorMessage(null);
                 setInfoMessage(null);
               }}
-              className="text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+              className="text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
             >
               Quay lại đăng nhập
             </button>
@@ -249,11 +249,11 @@ export function LoginForm() {
         </form>
       )}
 
-      <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-center text-sm text-slate-600 dark:text-slate-400">
         Chưa có tài khoản?{" "}
         <Link
           href="/register"
-          className="font-medium text-zinc-900 underline underline-offset-4 dark:text-zinc-100"
+          className="font-medium text-emerald-600 underline underline-offset-4 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
         >
           Đăng ký ngay
         </Link>

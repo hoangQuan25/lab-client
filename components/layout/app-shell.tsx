@@ -13,36 +13,40 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="border-b border-zinc-200 bg-white/80 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/80">
+      <header className="border-b border-sky-200/80 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
             <Link
               href="/"
-              className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50"
+              className="flex items-center gap-2 text-base font-semibold tracking-tight text-blue-700 dark:text-sky-300"
             >
-              my-bookmark
+              <span
+                aria-hidden="true"
+                className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-500"
+              />
+              <span>my-bookmark</span>
             </Link>
             {authMode === "mock" && (
-              <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[11px] font-medium text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+              <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[11px] font-medium text-blue-800 dark:bg-sky-950 dark:text-sky-300">
                 Mock Auth
               </span>
             )}
           </div>
 
-          <nav className="flex items-center gap-3 text-sm text-zinc-600 dark:text-zinc-400">
+          <nav className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-400">
             {status === "loading" && (
-              <span className="text-xs text-zinc-400">Đang kiểm tra phiên...</span>
+              <span className="text-xs text-slate-400">Đang kiểm tra phiên...</span>
             )}
 
             {status === "authenticated" && user && (
               <>
-                <span className="hidden text-xs text-zinc-600 sm:inline dark:text-zinc-300">
+                <span className="hidden text-xs text-slate-600 sm:inline dark:text-slate-300">
                   {user.email}
                 </span>
                 <button
                   type="button"
                   onClick={() => void signOut()}
-                  className="rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900"
+                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-sky-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
                   Đăng xuất
                 </button>
@@ -53,13 +57,13 @@ export function AppShell({ children }: AppShellProps) {
               <>
                 <Link
                   href="/login"
-                  className="transition-colors hover:text-zinc-950 dark:hover:text-zinc-50"
+                  className="transition-colors hover:text-blue-600 dark:hover:text-sky-300"
                 >
                   Đăng nhập
                 </Link>
                 <Link
                   href="/register"
-                  className="rounded-md bg-zinc-900 px-3 py-1.5 font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+                  className="rounded-md bg-blue-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400"
                 >
                   Đăng ký
                 </Link>
