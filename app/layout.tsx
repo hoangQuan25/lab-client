@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     template: "%s | my-bookmark",
   },
   description:
-    "Ứng dụng quản lý, phân loại và lưu trữ đường dẫn tài liệu yêu thích với xác thực Amazon Cognito.",
+    "Ứng dụng quản lý, phân loại và lưu trữ đường dẫn tài liệu yêu thích.",
 };
 
 export default function RootLayout({
