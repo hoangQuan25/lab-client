@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# my-bookmark — Frontend Client (`lab-client`)
 
-## Getting Started
+Single Page Application cho ứng dụng quản lý bookmark **`my-bookmark`**, xây dựng bằng **Next.js 16 (Static Export)**, **React 19**, **TypeScript** và **Tailwind CSS v4**, xác thực người dùng qua **Amazon Cognito** và giao tiếp với Backend REST API (`lab-server`).
 
-First, run the development server:
+## Kiến trúc triển khai
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Chế độ build:** Static Export (`output: "export"`, `trailingSlash: true`, `images: { unoptimized: true }`) xuất ra thư mục `out/`.
+- **Hosting:** Amazon S3 (Private Bucket) + Amazon CloudFront (OAC).
+- **Xác thực:** Amazon Cognito User Pool (Public App Client, không có Client Secret), đính kèm JWT qua header `Authorization: Bearer <token>`.
+
+## Cấu trúc thư mục
+
+```text
+lab-client/
+├── app/                     # Next.js App Router (static routes)
+│   ├── layout.tsx           # Root layout, metadata, AppProviders
+│   ├── globals.css          # Tailwind CSS v4 theme & base styles
+│   ├── page.tsx             # Trang chủ / workspace bookmark
+│   ├── not-found.tsx        # Trang 404 tĩnh (out/404.html)
+│   ├── login/page.tsx       # Route /login/
+│   └── register/page.tsx    # Route /register/
+├── components/
+│   ├── layout/              # Bố cục dùng chung (AppShell, ...)
+│   ├── providers/           # Client providers (AppProviders)
+│   └── ui/                  # UI primitives dùng chung
+├── features/
+│   ├── auth/                # Tính năng xác thực Cognito
+│   └── bookmarks/           # Tính năng CRUD & lọc bookmark
+├── hooks/                   # Custom React hooks dùng chung
+├── lib/
+│   ├── api/                 # Fetch client & Bookmark API (/api/v1/bookmarks)
+│   ├── auth/                # Lưu trữ & kiểm tra JWT phía trình duyệt (SSR-safe)
+│   ├── config/              # Đọc & chuẩn hóa biến môi trường NEXT_PUBLIC_*
+│   └── validation/          # Quy tắc validate đồng bộ với backend
+├── types/                   # TypeScript types cho API, Auth, Bookmark
+├── .env.example             # Mẫu biến môi trường
+└── next.config.ts           # Cấu hình Next.js Static Export
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Biến môi trường
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Sao chép `.env.example` thành `.env.local` khi chạy local:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cp .env.example .env.local
+```
 
-## Learn More
+| Biến môi trường | Mặc định | Mô tả |
+| :--- | :--- | :--- |
+| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8080` | Base URL của Backend API (`dev`: `https://api-dev.mybookmark.com`, `prod`: `https://api.mybookmark.com`) |
+| `NEXT_PUBLIC_AUTH_MODE` | `cognito` | `cognito` (mặc định) hoặc `mock` (chỉ dùng khi test UI local lúc chưa có Cognito trên AWS) |
+| `NEXT_PUBLIC_AWS_REGION` | `ap-northeast-1` | AWS Region của Cognito User Pool |
+| `NEXT_PUBLIC_COGNITO_USER_POOL_ID` | *(trống)* | ID của Amazon Cognito User Pool |
+| `NEXT_PUBLIC_COGNITO_APP_CLIENT_ID` | *(trống)* | ID của Amazon Cognito Public App Client |
 
-To learn more about Next.js, take a look at the following resources:
+> Lưu ý: Vì ứng dụng dùng Static Export, các biến `NEXT_PUBLIC_*` được đóng gói (inline) tại thời điểm chạy `npm run build`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Chạy và kiểm tra
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+# Cài đặt dependencies
+npm install
 
-## Deploy on Vercel
+# Chạy dev server (http://localhost:3000)
+npm run dev
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+# Kiểm tra TypeScript
+npm run typecheck
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+# Kiểm tra ESLint
+npm run lint
+
+# Build Static Export ra thư mục out/
+npm run build
+```
