@@ -21,3 +21,9 @@ export type {
 } from "./calendar";
 export type { DailyForecast, WeatherResponse } from "./weather";
 export type { NewsArticle, NewsFeedResponse, NewsTopic } from "./news";
+export type { CurrencyRateResponse } from "./currency";
+export type {
+  TransitLineStatus,
+  TransitOverviewResponse,
+  TransitStatus,
+} from "./transit";

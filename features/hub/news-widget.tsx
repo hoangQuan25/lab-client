@@ -144,7 +144,7 @@ export function NewsWidget() {
           onClick={handleRefresh}
           className="rounded-md border border-emerald-200 bg-emerald-50/80 px-2.5 py-1 text-[11px] font-medium text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/50"
         >
-          {loading ? "Đang tải..." : "↻ Refresh"}
+          {loading ? "Đang tải..." : "↻ Cập nhật"}
         </button>
       </div>
 

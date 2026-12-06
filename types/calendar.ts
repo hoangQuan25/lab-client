@@ -8,6 +8,7 @@ export interface CalendarNote {
   endDate: string | null; // YYYY-MM-DD
   category: CalendarCategory;
   color: string | null;
+  isCountdown: boolean;
   createdAt: string;
   updatedAt: string;
 }

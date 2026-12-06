@@ -1,4 +1,4 @@
-import { ApiError, type CalendarNote, type CreateCalendarNoteRequest, type NewsFeedResponse, type UpdateCalendarNoteRequest, type WeatherResponse } from "@/types";
+import { ApiError, type CalendarNote, type CreateCalendarNoteRequest, type CurrencyRateResponse, type NewsFeedResponse, type TransitOverviewResponse, type UpdateCalendarNoteRequest, type WeatherResponse } from "@/types";
 
 const MOCK_NOTES_STORAGE_KEY = "personal_life_hub.mock_calendar_notes";
 
@@ -24,6 +24,7 @@ function readNotes(): CalendarNote[] {
         endDate: null,
         category: "HOLIDAY",
         color: null,
+        isCountdown: false,
         createdAt: today.toISOString(),
         updatedAt: today.toISOString(),
       },
@@ -35,6 +36,7 @@ function readNotes(): CalendarNote[] {
         endDate: `${yyyy}-${mm}-16`,
         category: "TRAVEL",
         color: null,
+        isCountdown: false,
         createdAt: today.toISOString(),
         updatedAt: today.toISOString(),
       },
@@ -141,6 +143,7 @@ export async function mockCreateCalendarNote(
     endDate,
     category: payload.category,
     color: payload.color?.trim() || null,
+    isCountdown: false,
     createdAt: now,
     updatedAt: now,
   };
@@ -214,6 +217,108 @@ export async function mockDeleteCalendarNote(id: number): Promise<void> {
   writeNotes(filtered);
 }
 
+function clearExpiredMockCountdowns(
+  notes: CalendarNote[],
+  todayIso: string,
+): CalendarNote[] {
+  let changed = false;
+  const next = notes.map((note) => {
+    if (note.isCountdown && note.startDate < todayIso) {
+      changed = true;
+      return { ...note, isCountdown: false };
+    }
+    return note;
+  });
+  if (changed) {
+    writeNotes(next);
+  }
+  return next;
+}
+
+export async function mockListCountdowns(
+  todayIso: string,
+): Promise<CalendarNote[]> {
+  const cleaned = clearExpiredMockCountdowns(readNotes(), todayIso);
+  return cleaned
+    .filter((note) => note.isCountdown)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.id - b.id);
+}
+
+export async function mockAddCountdown(
+  id: number,
+  todayIso: string,
+): Promise<CalendarNote> {
+  const notes = clearExpiredMockCountdowns(readNotes(), todayIso);
+  const index = notes.findIndex((item) => item.id === id);
+  if (index === -1) {
+    throw new ApiError({
+      status: 404,
+      error: "Not Found",
+      message: "Calendar note not found",
+      timestamp: new Date().toISOString(),
+      fieldErrors: null,
+    });
+  }
+  const target = notes[index];
+  if (target.startDate < todayIso) {
+    throw new ApiError({
+      status: 400,
+      error: "Bad Request",
+      message: "Sự kiện này đã qua, không thể thêm bộ đếm ngược.",
+      timestamp: new Date().toISOString(),
+      fieldErrors: null,
+    });
+  }
+  if (target.isCountdown) {
+    return target;
+  }
+  const activeCount = notes.filter(
+    (item) => item.isCountdown && item.startDate >= todayIso,
+  ).length;
+  if (activeCount >= 3) {
+    throw new ApiError({
+      status: 400,
+      error: "Bad Request",
+      message:
+        "Đã đạt tối đa 3 bộ đếm ngược. Hãy xóa bớt trước khi thêm mới.",
+      timestamp: new Date().toISOString(),
+      fieldErrors: null,
+    });
+  }
+  const updated: CalendarNote = {
+    ...target,
+    isCountdown: true,
+    updatedAt: new Date().toISOString(),
+  };
+  const next = [...notes];
+  next[index] = updated;
+  writeNotes(next);
+  return updated;
+}
+
+export async function mockRemoveCountdown(id: number): Promise<void> {
+  const notes = readNotes();
+  const index = notes.findIndex((item) => item.id === id);
+  if (index === -1) {
+    throw new ApiError({
+      status: 404,
+      error: "Not Found",
+      message: "Calendar note not found",
+      timestamp: new Date().toISOString(),
+      fieldErrors: null,
+    });
+  }
+  if (notes[index].isCountdown) {
+    const next = [...notes];
+    next[index] = {
+      ...notes[index],
+      isCountdown: false,
+      updatedAt: new Date().toISOString(),
+    };
+    writeNotes(next);
+  }
+}
+
 export async function mockGetWeather(
   lat?: number,
   lon?: number,
@@ -271,5 +376,88 @@ export async function mockGetNews(
       pubDate: now,
     })),
     fetchedAt: now,
+  };
+}
+
+const MOCK_USD_RATES: Record<string, number> = {
+  USD: 1,
+  VND: 25400,
+  JPY: 150.5,
+  EUR: 0.92,
+  GBP: 0.79,
+  KRW: 1395,
+  SGD: 1.34,
+  AUD: 1.54,
+  CNY: 7.25,
+  THB: 34.4,
+  TWD: 32.3,
+  CAD: 1.4,
+  CHF: 0.88,
+  HKD: 7.78,
+};
+
+export async function mockGetCurrencyRate(
+  from: string,
+  to: string,
+): Promise<CurrencyRateResponse> {
+  const base = from.toUpperCase();
+  const target = to.toUpperCase();
+  const basePerUsd = MOCK_USD_RATES[base] ?? 1;
+  const targetPerUsd = MOCK_USD_RATES[target] ?? 1;
+  return {
+    base,
+    target,
+    rate: Number((targetPerUsd / basePerUsd).toFixed(6)),
+    fetchedAt: new Date().toISOString(),
+    providerUpdatedAt: new Date().toUTCString(),
+  };
+}
+
+export async function mockGetTokyoTransit(): Promise<TransitOverviewResponse> {
+  const now = new Date().toISOString();
+  const baseLines: Array<{
+    code: string;
+    name: string;
+    nameJa: string;
+    operator: string;
+    color: string;
+  }> = [
+    { code: "G", name: "Ginza Line", nameJa: "銀座線", operator: "Tokyo Metro", color: "#FF9500" },
+    { code: "M", name: "Marunouchi Line", nameJa: "丸ノ内線", operator: "Tokyo Metro", color: "#F62E36" },
+    { code: "H", name: "Hibiya Line", nameJa: "日比谷線", operator: "Tokyo Metro", color: "#B5B5AC" },
+    { code: "T", name: "Tozai Line", nameJa: "東西線", operator: "Tokyo Metro", color: "#009BBF" },
+    { code: "C", name: "Chiyoda Line", nameJa: "千代田線", operator: "Tokyo Metro", color: "#00BB85" },
+    { code: "Y", name: "Yurakucho Line", nameJa: "有楽町線", operator: "Tokyo Metro", color: "#C1A470" },
+    { code: "Z", name: "Hanzomon Line", nameJa: "半蔵門線", operator: "Tokyo Metro", color: "#8F76D6" },
+    { code: "N", name: "Namboku Line", nameJa: "南北線", operator: "Tokyo Metro", color: "#00AC9B" },
+    { code: "F", name: "Fukutoshin Line", nameJa: "副都心線", operator: "Tokyo Metro", color: "#9C5E31" },
+    { code: "A", name: "Asakusa Line", nameJa: "浅草線", operator: "Toei", color: "#EC6E65" },
+    { code: "I", name: "Mita Line", nameJa: "三田線", operator: "Toei", color: "#0067B0" },
+    { code: "S", name: "Shinjuku Line", nameJa: "新宿線", operator: "Toei", color: "#B0BF1E" },
+    { code: "E", name: "Oedo Line", nameJa: "大江戸線", operator: "Toei", color: "#CE045B" },
+  ];
+
+  return {
+    configured: true,
+    fetchedAt: now,
+    lines: baseLines.map((line) =>
+      line.code === "T"
+        ? {
+            ...line,
+            status: "DELAY",
+            statusLabel: "Trễ chuyến",
+            detailJa: "[Mock] 強風の影響で、一部列車に遅れが出ています。",
+            detailEn: "[Mock] Some trains are delayed due to strong winds.",
+            updatedAt: now,
+          }
+        : {
+            ...line,
+            status: "NORMAL",
+            statusLabel: "Bình thường",
+            detailJa: "現在、平常どおり運転しています。",
+            detailEn: "Operating on schedule.",
+            updatedAt: now,
+          },
+    ),
   };
 }

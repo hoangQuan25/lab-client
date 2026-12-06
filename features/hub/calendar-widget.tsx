@@ -15,6 +15,7 @@ import {
   WEEKDAY_LABELS,
 } from "@/features/hub/calendar-constants";
 import { CalendarNoteModal } from "@/features/hub/calendar-note-modal";
+import type { AddCountdownResult } from "@/features/hub/countdown-utils";
 import { useToast } from "@/hooks/use-toast";
 import {
   createCalendarNote,
@@ -27,7 +28,17 @@ import { ApiError, type CalendarNote } from "@/types";
 
 type ViewMode = "month" | "year";
 
-export function CalendarWidget() {
+interface CalendarWidgetProps {
+  countdownNoteIds: number[];
+  onAddCountdown: (note: CalendarNote) => Promise<AddCountdownResult>;
+  onNotesMutated: () => void;
+}
+
+export function CalendarWidget({
+  countdownNoteIds,
+  onAddCountdown,
+  onNotesMutated,
+}: CalendarWidgetProps) {
   const { showToast } = useToast();
   const todayIso = getTodayIsoDate();
   const now = useMemo(() => new Date(), []);
@@ -190,12 +201,27 @@ export function CalendarWidget() {
     });
     showToast({ type: "success", message: "Đã cập nhật ghi chú." });
     triggerReload();
+    onNotesMutated();
   }
 
   async function handleDelete(id: number) {
     await deleteCalendarNote(id);
     showToast({ type: "info", message: "Đã xóa ghi chú." });
     triggerReload();
+    onNotesMutated();
+  }
+
+  async function handleAddCountdownFromModal(note: CalendarNote) {
+    const result = await onAddCountdown(note);
+    if (result.ok) {
+      showToast({
+        type: "success",
+        message: `Đã thêm bộ đếm ngược "${note.title}".`,
+      });
+    } else {
+      showToast({ type: "error", message: result.error });
+    }
+    return result;
   }
 
   return (
@@ -221,7 +247,7 @@ export function CalendarWidget() {
             >
               ‹
             </button>
-            <h2 className="min-w-[128px] px-2 text-center text-base font-semibold tracking-tight text-slate-900 sm:text-lg dark:text-slate-50">
+            <h2 className="min-w-32 px-2 text-center text-base font-semibold tracking-tight text-slate-900 sm:text-lg dark:text-slate-50">
               {viewMode === "month"
                 ? `${MONTH_NAMES[month - 1]}, ${year}`
                 : `Năm ${year}`}
@@ -349,7 +375,7 @@ export function CalendarWidget() {
                   key={cell.dateIso}
                   onClick={() => openDayModal(cell.dateIso)}
                   style={cellCustomStyle}
-                  className={`group min-h-[112px] cursor-pointer p-1.5 transition-colors sm:min-h-[132px] ${
+                  className={`group min-h-28 cursor-pointer p-1.5 transition-colors sm:min-h-33 ${
                     !cell.inCurrentMonth
                       ? "bg-slate-50/60 opacity-45 hover:opacity-75 dark:bg-slate-950/40"
                       : primary && !primary.color && primaryStyle
@@ -559,10 +585,12 @@ export function CalendarWidget() {
           selectedDate={selectedDate}
           dayNotes={selectedDayNotes}
           allLoadedNotes={notes}
+          countdownNoteIds={countdownNoteIds}
           onClose={() => setModalOpen(false)}
           onCreate={handleCreate}
           onUpdate={handleUpdate}
           onDelete={handleDelete}
+          onAddCountdown={handleAddCountdownFromModal}
         />
       )}
     </div>
