@@ -133,7 +133,7 @@ export function RegisterForm() {
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-400">
           {step === "register"
-            ? "Đăng ký tài khoản my-bookmark bằng email và mật khẩu."
+            ? "Đăng ký tài khoản Personal Life Hub bằng email và mật khẩu."
             : `Nhập mã xác nhận đã được gửi tới ${email}.`}
         </p>
       </div>

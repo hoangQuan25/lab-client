@@ -56,7 +56,6 @@ function mapCognitoError(error: unknown): AuthError {
 
   const errObj = error as { code?: string; name?: string; message?: string };
   const code = errObj?.code || errObj?.name || "UnknownAuthError";
-  const rawMessage = errObj?.message || "Đã xảy ra lỗi xác thực.";
 
   switch (code) {
     case "NotAuthorizedException":
@@ -90,8 +89,22 @@ function mapCognitoError(error: unknown): AuthError {
         code,
         "Bạn đã thử quá nhiều lần. Vui lòng đợi một chút rồi thử lại.",
       );
+    case "NetworkError":
+      return new AuthError(
+        code,
+        "Không thể kết nối tới máy chủ xác thực. Vui lòng kiểm tra mạng và thử lại.",
+      );
+    case "ResourceNotFoundException":
+    case "InternalErrorException":
+      return new AuthError(
+        code,
+        "Hệ thống xác thực tạm thời gặp sự cố. Vui lòng thử lại sau.",
+      );
     default:
-      return new AuthError(code, rawMessage);
+      return new AuthError(
+        code,
+        "Không thể xác thực lúc này. Vui lòng thử lại sau.",
+      );
   }
 }
 
