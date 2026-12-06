@@ -1,10 +1,10 @@
 import { AppShell } from "@/components/layout/app-shell";
-import { BookmarkWorkspace } from "@/features/bookmarks/bookmark-workspace";
+import { HubWorkspace } from "@/features/hub/hub-workspace";
 
 export default function HomePage() {
   return (
     <AppShell>
-      <BookmarkWorkspace />
+      <HubWorkspace />
     </AppShell>
   );
 }

@@ -122,7 +122,7 @@ export function LoginForm() {
         <p className="text-sm text-slate-600 dark:text-slate-400">
           {needsConfirmation
             ? `Nhập mã xác nhận đã được gửi tới ${email}.`
-            : "Đăng nhập vào tài khoản my-bookmark của bạn."}
+            : "Đăng nhập vào tài khoản Personal Life Hub của bạn."}
         </p>
       </div>
 

@@ -16,11 +16,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "my-bookmark",
-    template: "%s | my-bookmark",
+    default: "Personal Life Hub",
+    template: "%s | Personal Life Hub",
   },
   description:
-    "Ứng dụng quản lý, phân loại và lưu trữ đường dẫn tài liệu yêu thích.",
+    "Bảng điều khiển cá nhân tối giản — Lịch cột mốc, Thời tiết và Tin tức tổng hợp.",
 };
 
 export default function RootLayout({
