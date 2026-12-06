@@ -1,8 +1,11 @@
 import { apiFetch } from "@/lib/api/client";
 import {
+  mockAddCountdown,
   mockCreateCalendarNote,
   mockDeleteCalendarNote,
   mockListCalendarNotes,
+  mockListCountdowns,
+  mockRemoveCountdown,
   mockUpdateCalendarNote,
 } from "@/lib/api/mock-hub";
 import { env } from "@/lib/config/env";
@@ -65,6 +68,51 @@ export async function deleteCalendarNote(id: number): Promise<void> {
   }
 
   await apiFetch<void>(`/api/v1/calendar/notes/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export async function listCalendarCountdowns(
+  today: string,
+  signal?: AbortSignal,
+): Promise<CalendarNote[]> {
+  if (env.authMode === "mock") {
+    return mockListCountdowns(today);
+  }
+
+  const query = new URLSearchParams({ today });
+  return apiFetch<CalendarNote[]>(
+    `/api/v1/calendar/notes/countdowns?${query.toString()}`,
+    {
+      method: "GET",
+      signal,
+    },
+  );
+}
+
+export async function addCalendarCountdown(
+  id: number,
+  today: string,
+): Promise<CalendarNote> {
+  if (env.authMode === "mock") {
+    return mockAddCountdown(id, today);
+  }
+
+  const query = new URLSearchParams({ today });
+  return apiFetch<CalendarNote>(
+    `/api/v1/calendar/notes/${id}/countdown?${query.toString()}`,
+    {
+      method: "POST",
+    },
+  );
+}
+
+export async function removeCalendarCountdown(id: number): Promise<void> {
+  if (env.authMode === "mock") {
+    return mockRemoveCountdown(id);
+  }
+
+  await apiFetch<void>(`/api/v1/calendar/notes/${id}/countdown`, {
     method: "DELETE",
   });
 }

@@ -155,9 +155,9 @@ export function WeatherWidget() {
           type="button"
           disabled={loading}
           onClick={handleRefresh}
-          className="rounded-md border border-slate-200 bg-white/80 px-2 py-1 text-[11px] font-medium text-slate-600 transition hover:border-blue-300 hover:text-blue-600 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-sky-700 dark:hover:text-sky-300"
+          className="rounded-md border border-emerald-200 bg-emerald-50/80 px-2.5 py-1 text-[11px] font-medium text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/50"
         >
-          {loading ? "Đang tải..." : "Cập nhật"}
+          {loading ? "Đang tải..." : "↻ Cập nhật"}
         </button>
       </div>
 

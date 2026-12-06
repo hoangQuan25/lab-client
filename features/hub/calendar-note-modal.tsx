@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import {
   CALENDAR_CATEGORY_ORDER,
   CATEGORY_STYLES,
@@ -16,6 +17,7 @@ import {
   type CalendarFormValues,
   type CalendarValidationErrors,
 } from "@/lib/validation/calendar";
+import type { AddCountdownResult } from "@/features/hub/countdown-utils";
 import { ApiError, type CalendarCategory, type CalendarNote } from "@/types";
 
 type ModalMode = "list" | "create" | "edit";
@@ -25,10 +27,12 @@ interface CalendarNoteModalProps {
   selectedDate: string | null;
   dayNotes: CalendarNote[];
   allLoadedNotes: CalendarNote[];
+  countdownNoteIds?: number[];
   onClose: () => void;
   onCreate: (values: CalendarFormValues) => Promise<void>;
   onUpdate: (id: number, values: CalendarFormValues) => Promise<void>;
   onDelete: (id: number) => Promise<void>;
+  onAddCountdown?: (note: CalendarNote) => Promise<AddCountdownResult>;
 }
 
 function emptyForm(dateIso: string): CalendarFormValues {
@@ -58,10 +62,12 @@ export function CalendarNoteModal({
   selectedDate,
   dayNotes,
   allLoadedNotes,
+  countdownNoteIds = [],
   onClose,
   onCreate,
   onUpdate,
   onDelete,
+  onAddCountdown,
 }: CalendarNoteModalProps) {
   const defaultDate = selectedDate ?? new Date().toISOString().slice(0, 10);
 
@@ -77,6 +83,9 @@ export function CalendarNoteModal({
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [confirmDeleteNote, setConfirmDeleteNote] =
+    useState<CalendarNote | null>(null);
+  const [countdownAddingId, setCountdownAddingId] = useState<number | null>(null);
 
   const effectiveMode: ModalMode =
     dayNotes.length === 0 && mode === "list" ? "create" : mode;
@@ -313,6 +322,35 @@ export function CalendarNoteModal({
                       )}
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
+                      {onAddCountdown &&
+                        (countdownNoteIds.includes(note.id) ? (
+                          <span className="rounded-md bg-emerald-500/15 px-2 py-1 text-[10px] font-medium text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                            Đang đếm ngược
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={countdownAddingId === note.id}
+                            onClick={async () => {
+                              setCountdownAddingId(note.id);
+                              try {
+                                const res = await onAddCountdown(note);
+                                if (!res.ok) {
+                                  setServerError(res.error);
+                                } else {
+                                  setServerError(null);
+                                }
+                              } finally {
+                                setCountdownAddingId(null);
+                              }
+                            }}
+                            className="rounded-md px-2 py-1 text-[11px] font-medium text-emerald-600 transition hover:bg-emerald-50 disabled:opacity-50 dark:text-emerald-400 dark:hover:bg-emerald-950"
+                          >
+                            {countdownAddingId === note.id
+                              ? "..."
+                              : "Thêm đếm ngược"}
+                          </button>
+                        ))}
                       <button
                         type="button"
                         onClick={() => handleStartEdit(note)}
@@ -323,7 +361,7 @@ export function CalendarNoteModal({
                       <button
                         type="button"
                         disabled={deletingId === note.id}
-                        onClick={() => void handleDelete(note.id)}
+                        onClick={() => setConfirmDeleteNote(note)}
                         className="rounded-md px-2 py-1 text-[11px] font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-950"
                       >
                         {deletingId === note.id ? "..." : "Xóa"}
@@ -596,6 +634,33 @@ export function CalendarNoteModal({
           </form>
         )}
       </div>
+
+      <ConfirmModal
+        open={confirmDeleteNote !== null}
+        title="Xác nhận xóa ghi chú"
+        description={
+          confirmDeleteNote ? (
+            <>
+              Bạn có chắc muốn xóa ghi chú{" "}
+              <strong className="text-slate-900 dark:text-slate-100">
+                &ldquo;{confirmDeleteNote.title}&rdquo;
+              </strong>{" "}
+              không? Hành động này không thể hoàn tác.
+            </>
+          ) : null
+        }
+        confirmLabel="Xóa ghi chú"
+        confirming={
+          confirmDeleteNote !== null && deletingId === confirmDeleteNote.id
+        }
+        onCancel={() => setConfirmDeleteNote(null)}
+        onConfirm={async () => {
+          if (!confirmDeleteNote) return;
+          const targetId = confirmDeleteNote.id;
+          await handleDelete(targetId);
+          setConfirmDeleteNote(null);
+        }}
+      />
     </div>,
     document.body,
   );
