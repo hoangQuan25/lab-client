@@ -315,7 +315,7 @@ export function CalendarWidget() {
               <div
                 key={label}
                 className={`py-2 ${
-                  idx === 6 ? "text-red-500 dark:text-red-400" : ""
+                  idx >= 5 ? "text-red-500 dark:text-red-400" : ""
                 }`}
               >
                 {label}
@@ -332,7 +332,7 @@ export function CalendarWidget() {
                 : null;
               const hasHoliday = dayNotes.some((n) => n.category === "HOLIDAY");
               const isToday = cell.dateIso === todayIso;
-              const isSunday = index % 7 === 6;
+              const isWeekend = index % 7 >= 5;
               const visibleNotes = dayNotes.slice(0, MAX_NOTES_PER_DAY);
               const overflowCount = dayNotes.length - visibleNotes.length;
 
@@ -356,10 +356,10 @@ export function CalendarWidget() {
                         ? primaryStyle.monthCellClass
                         : "bg-white/70 hover:bg-sky-50/60 dark:bg-slate-900/40 dark:hover:bg-slate-800/60"
                   } ${
-                    isToday && !primary
-                      ? "ring-2 ring-inset ring-blue-500/80 dark:ring-sky-400/70"
-                      : isToday
-                        ? "ring-2 ring-inset ring-blue-500/90 dark:ring-sky-400/90"
+                    isToday
+                      ? "ring-2 ring-inset ring-blue-500/90 dark:ring-sky-400/90"
+                      : isWeekend && !primary
+                        ? "ring-1 ring-inset ring-red-500/45 dark:ring-red-400/40"
                         : ""
                   }`}
                 >
@@ -368,7 +368,7 @@ export function CalendarWidget() {
                       className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
                         isToday
                           ? "bg-blue-600 text-white dark:bg-sky-500"
-                          : hasHoliday || isSunday
+                          : hasHoliday || isWeekend
                             ? "text-red-600 dark:text-red-400"
                             : "text-slate-700 dark:text-slate-300"
                       }`}
@@ -475,13 +475,20 @@ export function CalendarWidget() {
                   </button>
 
                   <div className="mb-1 grid grid-cols-7 text-center text-[10px] font-medium text-slate-400">
-                    {WEEKDAY_LABELS.map((w) => (
-                      <span key={w}>{w}</span>
+                    {WEEKDAY_LABELS.map((w, idx) => (
+                      <span
+                        key={w}
+                        className={
+                          idx >= 5 ? "text-red-500 dark:text-red-400" : ""
+                        }
+                      >
+                        {w}
+                      </span>
                     ))}
                   </div>
 
                   <div className="grid grid-cols-7 gap-0.5 text-center text-[11px]">
-                    {cells.map((cell) => {
+                    {cells.map((cell, index) => {
                       if (!cell.inCurrentMonth) {
                         return <span key={cell.dateIso} className="h-6" />;
                       }
@@ -489,6 +496,7 @@ export function CalendarWidget() {
                       const dayNotes = notesByDate.get(cell.dateIso) ?? [];
                       const primary = pickPrimaryNote(dayNotes);
                       const isToday = cell.dateIso === todayIso;
+                      const isWeekend = index % 7 >= 5;
                       const style = primary
                         ? CATEGORY_STYLES[primary.category]
                         : null;
@@ -524,7 +532,9 @@ export function CalendarWidget() {
                               ? "bg-blue-600 font-bold text-white dark:bg-sky-500"
                               : primary && !primary.color && style
                                 ? style.yearCellClass
-                                : "text-slate-700 dark:text-slate-300"
+                                : isWeekend
+                                  ? "text-red-600 dark:text-red-400"
+                                  : "text-slate-700 dark:text-slate-300"
                           }`}
                         >
                           {cell.day}
