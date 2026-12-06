@@ -4,11 +4,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
 import { validateSignInInput } from "@/lib/validation/auth";
 import { AuthError } from "@/types";
 
 export function LoginForm() {
   const router = useRouter();
+  const { showToast } = useToast();
   const {
     status,
     authMode,
@@ -76,12 +78,20 @@ export function LoginForm() {
     setSubmitting(true);
     try {
       await confirmSignUp({ email, code: confirmationCode });
+      showToast({
+        type: "success",
+        message: "Xác minh OTP thành công. Đang đăng nhập...",
+      });
       await signIn({ email, password });
       router.replace("/");
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : "Xác nhận tài khoản thất bại.",
-      );
+      const message =
+        err instanceof Error ? err.message : "Xác nhận tài khoản thất bại.";
+      setErrorMessage(message);
+      showToast({
+        type: "error",
+        message,
+      });
     } finally {
       setSubmitting(false);
     }

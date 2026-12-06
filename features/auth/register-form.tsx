@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
 import {
   getPasswordRequirements,
   validateSignUpInput,
@@ -11,6 +12,7 @@ import {
 
 export function RegisterForm() {
   const router = useRouter();
+  const { showToast } = useToast();
   const {
     status,
     authMode,
@@ -56,6 +58,10 @@ export function RegisterForm() {
     try {
       const result = await signUp({ email, password });
       if (result.userConfirmed) {
+        showToast({
+          type: "success",
+          message: "Đăng ký thành công. Bạn có thể đăng nhập ngay.",
+        });
         router.replace("/login");
         return;
       }
@@ -85,11 +91,19 @@ export function RegisterForm() {
     setSubmitting(true);
     try {
       await confirmSignUp({ email, code: confirmationCode });
+      showToast({
+        type: "success",
+        message: "Xác minh OTP thành công. Vui lòng đăng nhập để tiếp tục.",
+      });
       router.replace("/login");
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : "Xác nhận mã thất bại.",
-      );
+      const message =
+        err instanceof Error ? err.message : "Xác nhận mã thất bại.";
+      setErrorMessage(message);
+      showToast({
+        type: "error",
+        message,
+      });
     } finally {
       setSubmitting(false);
     }
