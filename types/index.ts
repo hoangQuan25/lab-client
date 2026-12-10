@@ -23,7 +23,20 @@ export type { DailyForecast, WeatherResponse } from "./weather";
 export type { NewsArticle, NewsFeedResponse, NewsTopic } from "./news";
 export type { CurrencyRateResponse } from "./currency";
 export type {
+  LineBadge,
+  LineStation,
+  RouteOption,
+  RouteSegment,
+  RouteStationNode,
+  StationHub,
+  StationLineRef,
+  StationTimetableResponse,
+  TimetableGroup,
+  TransitLineDetail,
   TransitLineStatus,
+  TransitMetadataResponse,
   TransitOverviewResponse,
+  TransitRouteResponse,
   TransitStatus,
+  UpcomingTrain,
 } from "./transit";

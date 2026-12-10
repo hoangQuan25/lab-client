@@ -1,4 +1,4 @@
-import { ApiError, type CalendarNote, type CreateCalendarNoteRequest, type CurrencyRateResponse, type NewsFeedResponse, type TransitOverviewResponse, type UpdateCalendarNoteRequest, type WeatherResponse } from "@/types";
+import { ApiError, type CalendarNote, type CreateCalendarNoteRequest, type CurrencyRateResponse, type NewsFeedResponse, type StationTimetableResponse, type TransitMetadataResponse, type TransitOverviewResponse, type TransitRouteResponse, type UpdateCalendarNoteRequest, type WeatherResponse } from "@/types";
 
 const MOCK_NOTES_STORAGE_KEY = "personal_life_hub.mock_calendar_notes";
 
@@ -459,5 +459,192 @@ export async function mockGetTokyoTransit(): Promise<TransitOverviewResponse> {
             updatedAt: now,
           },
     ),
+  };
+}
+
+export async function mockGetTokyoTransitMetadata(): Promise<TransitMetadataResponse> {
+  return {
+    configured: true,
+    lines: [
+      {
+        code: "G",
+        name: "Ginza Line",
+        nameJa: "銀座線",
+        operator: "Tokyo Metro",
+        color: "#FF9500",
+        stations: [
+          {
+            stationId: "odpt.Station:TokyoMetro.Ginza.Shibuya",
+            hubId: "shibuya",
+            code: "G01",
+            name: "Shibuya",
+            nameJa: "渋谷",
+            connectingLines: [],
+          },
+          {
+            stationId: "odpt.Station:TokyoMetro.Ginza.Shimbashi",
+            hubId: "shimbashi",
+            code: "G08",
+            name: "Shimbashi",
+            nameJa: "新橋",
+            connectingLines: [
+              { code: "A", name: "Asakusa Line", nameJa: "浅草線", operator: "Toei", color: "#EC6E65" },
+            ],
+          },
+        ],
+      },
+      {
+        code: "A",
+        name: "Asakusa Line",
+        nameJa: "浅草線",
+        operator: "Toei",
+        color: "#EC6E65",
+        stations: [
+          {
+            stationId: "odpt.Station:Toei.Asakusa.Shimbashi",
+            hubId: "shimbashi",
+            code: "A10",
+            name: "Shimbashi",
+            nameJa: "新橋",
+            connectingLines: [
+              { code: "G", name: "Ginza Line", nameJa: "銀座線", operator: "Tokyo Metro", color: "#FF9500" },
+            ],
+          },
+          {
+            stationId: "odpt.Station:Toei.Asakusa.Asakusa",
+            hubId: "asakusa",
+            code: "A18",
+            name: "Asakusa",
+            nameJa: "浅草",
+            connectingLines: [],
+          },
+        ],
+      },
+    ],
+    stations: [
+      {
+        hubId: "asakusa",
+        name: "Asakusa",
+        nameJa: "浅草",
+        codes: ["A18"],
+        lines: [
+          { code: "A", name: "Asakusa Line", nameJa: "浅草線", operator: "Toei", color: "#EC6E65", stationId: "odpt.Station:Toei.Asakusa.Asakusa", stationCode: "A18" },
+        ],
+      },
+      {
+        hubId: "shibuya",
+        name: "Shibuya",
+        nameJa: "渋谷",
+        codes: ["G01"],
+        lines: [
+          { code: "G", name: "Ginza Line", nameJa: "銀座線", operator: "Tokyo Metro", color: "#FF9500", stationId: "odpt.Station:TokyoMetro.Ginza.Shibuya", stationCode: "G01" },
+        ],
+      },
+      {
+        hubId: "shimbashi",
+        name: "Shimbashi",
+        nameJa: "新橋",
+        codes: ["G08", "A10"],
+        lines: [
+          { code: "G", name: "Ginza Line", nameJa: "銀座線", operator: "Tokyo Metro", color: "#FF9500", stationId: "odpt.Station:TokyoMetro.Ginza.Shimbashi", stationCode: "G08" },
+          { code: "A", name: "Asakusa Line", nameJa: "浅草線", operator: "Toei", color: "#EC6E65", stationId: "odpt.Station:Toei.Asakusa.Shimbashi", stationCode: "A10" },
+        ],
+      },
+    ],
+  };
+}
+
+export async function mockFindTokyoTransitRoutes(
+  fromHubId: string,
+  toHubId: string,
+): Promise<TransitRouteResponse> {
+  return {
+    configured: true,
+    from: { hubId: fromHubId, name: "Shibuya", nameJa: "渋谷", code: "G01" },
+    to: { hubId: toHubId, name: "Asakusa", nameJa: "浅草", code: "A18" },
+    routes: [
+      {
+        label: "Nhanh nhất",
+        totalMinutes: 25,
+        transferCount: 1,
+        fareIc: 328,
+        fareTicket: 330,
+        transferDiscountApplied: true,
+        fareNote: "Đã áp dụng giảm giá nối tuyến Metro ↔ Toei ¥70 (thẻ IC / vé nối tuyến 連絡きっぷ).",
+        hasDelayedLine: false,
+        segments: [
+          {
+            lineCode: "G",
+            lineName: "Ginza Line",
+            lineNameJa: "銀座線",
+            operator: "Tokyo Metro",
+            color: "#FF9500",
+            lineStatus: "NORMAL",
+            lineStatusLabel: "Bình thường",
+            directionLabel: "Hướng Asakusa (浅草)",
+            fromStation: { hubId: "shibuya", name: "Shibuya", nameJa: "渋谷", code: "G01" },
+            toStation: { hubId: "shimbashi", name: "Shimbashi", nameJa: "新橋", code: "G08" },
+            stopCount: 7,
+            durationMinutes: 14,
+            intermediateStations: [],
+          },
+          {
+            lineCode: "A",
+            lineName: "Asakusa Line",
+            lineNameJa: "浅草線",
+            operator: "Toei",
+            color: "#EC6E65",
+            lineStatus: "NORMAL",
+            lineStatusLabel: "Bình thường",
+            directionLabel: "Hướng Oshiage (押上)",
+            fromStation: { hubId: "shimbashi", name: "Shimbashi", nameJa: "新橋", code: "A10" },
+            toStation: { hubId: "asakusa", name: "Asakusa", nameJa: "浅草", code: "A18" },
+            stopCount: 8,
+            durationMinutes: 16,
+            intermediateStations: [],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+export async function mockGetStationTimetable(
+  hubId: string,
+): Promise<StationTimetableResponse> {
+  return {
+    configured: true,
+    station: {
+      hubId,
+      name: "Shibuya",
+      nameJa: "渋谷",
+      codes: ["G01"],
+      lines: [
+        { code: "G", name: "Ginza Line", nameJa: "銀座線", operator: "Tokyo Metro", color: "#FF9500", stationId: "odpt.Station:TokyoMetro.Ginza.Shibuya", stationCode: "G01" },
+      ],
+    },
+    calendarType: "Weekday",
+    calendarLabel: "Ngày thường (Weekday)",
+    tokyoTime: "13:10",
+    groups: [
+      {
+        lineCode: "G",
+        lineName: "Ginza Line",
+        lineNameJa: "銀座線",
+        operator: "Tokyo Metro",
+        color: "#FF9500",
+        directionLabel: "Hướng Asakusa",
+        upcomingTrains: [
+          {
+            departureTime: "13:14",
+            trainType: "Local",
+            trainTypeJa: "各停",
+            destination: "Asakusa",
+            destinationJa: "浅草",
+            platform: "1",
+          },
+        ],
+      },
+    ],
   };
 }

@@ -2,18 +2,24 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { getTokyoTransit } from "@/lib/api/transit";
+import { getTokyoTransit, getTokyoTransitMetadata } from "@/lib/api/transit";
+import { TransitLineStationsModal } from "@/features/hub/transit-line-stations-modal";
+import { TransitRouteTab } from "@/features/hub/transit-route-tab";
+import { TransitStationTab } from "@/features/hub/transit-station-tab";
 import type {
   TransitLineStatus,
+  TransitMetadataResponse,
   TransitOverviewResponse,
   TransitStatus,
 } from "@/types";
 
+type TransitSectionTab = "status" | "route" | "stations";
 type TransitFilter = "all" | "pinned" | "Tokyo Metro" | "Toei";
 
 const PINNED_STORAGE_PREFIX = "plh_pinned_transit_v1";
+const PINNED_STATIONS_STORAGE_PREFIX = "plh_pinned_transit_stations_v1";
 
-function readPinnedCodes(storageKey: string): string[] {
+function readStringArray(storageKey: string): string[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = window.localStorage.getItem(storageKey);
@@ -24,6 +30,15 @@ function readPinnedCodes(storageKey: string): string[] {
       : [];
   } catch {
     return [];
+  }
+}
+
+function writeStringArray(storageKey: string, values: string[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(values));
+  } catch {
+    // Ignore storage quota errors
   }
 }
 
@@ -42,7 +57,11 @@ function getStatusBadgeClass(status: TransitStatus): string {
 
 export function TransitWidget() {
   const { user } = useAuth();
-  const storageKey = `${PINNED_STORAGE_PREFIX}:${user?.sub ?? user?.email ?? "default"}`;
+  const userKey = user?.sub ?? user?.email ?? "default";
+  const storageKey = `${PINNED_STORAGE_PREFIX}:${userKey}`;
+  const stationStorageKey = `${PINNED_STATIONS_STORAGE_PREFIX}:${userKey}`;
+
+  const [activeTab, setActiveTab] = useState<TransitSectionTab>("status");
 
   const [data, setData] = useState<TransitOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -50,8 +69,20 @@ export function TransitWidget() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [filter, setFilter] = useState<TransitFilter>("all");
   const [pinnedCodes, setPinnedCodes] = useState<string[]>(() =>
-    readPinnedCodes(storageKey),
+    readStringArray(storageKey),
   );
+
+  const [metadata, setMetadata] = useState<TransitMetadataResponse | null>(null);
+  const [metadataError, setMetadataError] = useState<string | null>(null);
+
+  const [selectedLineForModal, setSelectedLineForModal] =
+    useState<TransitLineStatus | null>(null);
+  const [pinnedStationHubIds, setPinnedStationHubIds] = useState<string[]>(() =>
+    readStringArray(stationStorageKey),
+  );
+  const [selectedStationHubId, setSelectedStationHubId] = useState<
+    string | null
+  >(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -80,6 +111,34 @@ export function TransitWidget() {
     return () => controller.abort();
   }, []);
 
+  const needsMetadata = activeTab !== "status" || selectedLineForModal !== null;
+  const metadataLoading = needsMetadata && metadata === null && metadataError === null;
+
+  // Lazy-load station/line metadata once needed (for route tab, stations tab, or line modal)
+  useEffect(() => {
+    if (!needsMetadata || metadata !== null || metadataError !== null) {
+      return;
+    }
+
+    const controller = new AbortController();
+    getTokyoTransitMetadata(controller.signal)
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          setMetadata(res);
+          setMetadataError(null);
+        }
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        setMetadataError(
+          err instanceof Error
+            ? err.message
+            : "Không thể tải dữ liệu ga và tuyến từ ODPT.",
+        );
+      });
+    return () => controller.abort();
+  }, [needsMetadata, metadata, metadataError]);
+
   async function handleRefresh() {
     setRefreshing(true);
     try {
@@ -102,13 +161,17 @@ export function TransitWidget() {
       const next = prev.includes(code)
         ? prev.filter((item) => item !== code)
         : [...prev, code];
-      if (typeof window !== "undefined") {
-        try {
-          window.localStorage.setItem(storageKey, JSON.stringify(next));
-        } catch {
-          // Ignore storage quota errors
-        }
-      }
+      writeStringArray(storageKey, next);
+      return next;
+    });
+  }
+
+  function togglePinStation(hubId: string) {
+    setPinnedStationHubIds((prev) => {
+      const next = prev.includes(hubId)
+        ? prev.filter((item) => item !== hubId)
+        : [...prev, hubId];
+      writeStringArray(stationStorageKey, next);
       return next;
     });
   }
@@ -145,8 +208,22 @@ export function TransitWidget() {
     { id: "Toei", label: "Toei (4)" },
   ];
 
+  const topTabs: Array<{ id: TransitSectionTab; label: string }> = [
+    { id: "status", label: "Trạng thái tuyến" },
+    { id: "route", label: "Tra cứu lộ trình" },
+    { id: "stations", label: "Ga & Giờ tàu" },
+  ];
+
+  const selectedLineDetail = useMemo(() => {
+    if (!selectedLineForModal || !metadata) return null;
+    return (
+      metadata.lines.find((l) => l.code === selectedLineForModal.code) ?? null
+    );
+  }, [selectedLineForModal, metadata]);
+
   return (
     <section className="rounded-2xl border border-sky-200/80 bg-white/85 p-4 shadow-sm backdrop-blur sm:p-5 dark:border-slate-800 dark:bg-slate-900/75">
+      {/* Header */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-sky-500" />
@@ -177,15 +254,38 @@ export function TransitWidget() {
           >
             Yahoo!乗換 ↗
           </a>
-          <button
-            type="button"
-            disabled={refreshing || loading}
-            onClick={() => void handleRefresh()}
-            className="rounded-md border border-emerald-200 bg-emerald-50/80 px-2.5 py-1 text-[11px] font-medium text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/50"
-          >
-            {refreshing || loading ? "Đang tải..." : "↻ Cập nhật"}
-          </button>
+          {activeTab === "status" && (
+            <button
+              type="button"
+              disabled={refreshing || loading}
+              onClick={() => void handleRefresh()}
+              className="rounded-md border border-emerald-200 bg-emerald-50/80 px-2.5 py-1 text-[11px] font-medium text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/50"
+            >
+              {refreshing || loading ? "Đang tải..." : "↻ Cập nhật"}
+            </button>
+          )}
         </div>
+      </div>
+
+      {/* Top section tabs */}
+      <div className="mb-4 flex flex-wrap gap-1.5 border-b border-slate-200/80 pb-3 dark:border-slate-800">
+        {topTabs.map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                active
+                  ? "bg-slate-900 text-white shadow-xs dark:bg-sky-500 dark:text-slate-950"
+                  : "border border-slate-200 bg-slate-50/80 text-slate-600 hover:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-slate-800"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
       {data && !data.configured && (
@@ -203,12 +303,12 @@ export function TransitWidget() {
           >
             developer.odpt.org
           </a>{" "}
-          và thêm vào biến môi trường server, trạng thái thời gian thực sẽ tự
-          động cập nhật.
+          và thêm vào biến môi trường server, dữ liệu thời gian thực sẽ tự động
+          cập nhật.
         </div>
       )}
 
-      {errorMessage && (
+      {errorMessage && activeTab === "status" && (
         <div
           role="alert"
           className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
@@ -217,122 +317,181 @@ export function TransitWidget() {
         </div>
       )}
 
-      {/* Filter bar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          {filterTabs.map((tab) => {
-            const active = filter === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilter(tab.id)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                  active
-                    ? "bg-blue-600 text-white dark:bg-sky-500"
-                    : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-slate-800"
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+      {metadataError && activeTab !== "status" && (
+        <div
+          role="alert"
+          className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+        >
+          {metadataError}
         </div>
+      )}
 
-        {data?.fetchedAt && (
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">
-            Cập nhật:{" "}
-            {new Date(data.fetchedAt).toLocaleTimeString("vi-VN", {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </span>
-        )}
-      </div>
+      {activeTab === "status" && (
+        <>
+          {/* Filter bar */}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {filterTabs.map((tab) => {
+                const active = filter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setFilter(tab.id)}
+                    className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                      active
+                        ? "bg-blue-600 text-white dark:bg-sky-500"
+                        : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
 
-      {/* Lines grid */}
-      {loading && lines.length === 0 ? (
-        <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
-          Đang tải trạng thái các tuyến tàu...
-        </div>
-      ) : visibleLines.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-          {filter === "pinned"
-            ? "Bạn chưa ghim tuyến nào. Bấm biểu tượng ★ trên tuyến bạn hay đi để ghim lên đầu."
-            : "Không có tuyến nào phù hợp bộ lọc."}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {visibleLines.map((line) => {
-            const pinned = pinnedCodes.includes(line.code);
-            const hasIssue =
-              line.status === "DELAY" || line.status === "SUSPENDED";
+            {data?.fetchedAt && (
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Cập nhật:{" "}
+                {new Date(data.fetchedAt).toLocaleTimeString("vi-VN", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </span>
+            )}
+          </div>
 
-            return (
-              <div
-                key={line.code}
-                className={`flex flex-col justify-between gap-2 rounded-xl border p-3.5 transition ${
-                  hasIssue
-                    ? "border-amber-300/80 bg-amber-50/40 dark:border-amber-700/60 dark:bg-amber-950/20"
-                    : "border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/60"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-xs"
-                      style={{ backgroundColor: line.color }}
-                    >
-                      {line.code}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
-                          {line.name}
-                        </p>
-                        <span className="shrink-0 text-[11px] text-slate-500 dark:text-slate-400">
-                          {line.nameJa}
-                        </span>
-                      </div>
-                      <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                        {line.operator}
-                      </span>
-                    </div>
-                  </div>
+          {/* Lines grid */}
+          {loading && lines.length === 0 ? (
+            <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+              Đang tải trạng thái các tuyến tàu...
+            </div>
+          ) : visibleLines.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+              {filter === "pinned"
+                ? "Bạn chưa ghim tuyến nào. Bấm biểu tượng ★ trên tuyến bạn hay đi để ghim lên đầu."
+                : "Không có tuyến nào phù hợp bộ lọc."}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {visibleLines.map((line) => {
+                const pinned = pinnedCodes.includes(line.code);
+                const hasIssue =
+                  line.status === "DELAY" || line.status === "SUSPENDED";
 
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <span
-                      className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${getStatusBadgeClass(line.status)}`}
-                    >
-                      {line.statusLabel}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => togglePin(line.code)}
-                      title={pinned ? "Bỏ ghim tuyến" : "Ghim tuyến hay đi"}
-                      aria-label={
-                        pinned ? `Bỏ ghim ${line.name}` : `Ghim ${line.name}`
+                return (
+                  <div
+                    key={line.code}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setSelectedLineForModal(line)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelectedLineForModal(line);
                       }
-                      className={`rounded-md p-1 text-sm leading-none transition ${
-                        pinned
-                          ? "text-amber-500 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/50"
-                          : "text-slate-400 hover:bg-slate-100 hover:text-amber-500 dark:hover:bg-slate-800"
-                      }`}
-                    >
-                      {pinned ? "★" : "☆"}
-                    </button>
-                  </div>
-                </div>
+                    }}
+                    className={`flex cursor-pointer flex-col justify-between gap-2 rounded-xl border p-3.5 text-left transition hover:border-blue-300 dark:hover:border-sky-700 ${
+                      hasIssue
+                        ? "border-amber-300/80 bg-amber-50/40 dark:border-amber-700/60 dark:bg-amber-950/20"
+                        : "border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/60"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-xs"
+                          style={{ backgroundColor: line.color }}
+                        >
+                          {line.code}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
+                              {line.name}
+                            </p>
+                            <span className="shrink-0 text-[11px] text-slate-500 dark:text-slate-400">
+                              {line.nameJa}
+                            </span>
+                          </div>
+                          <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                            {line.operator} • Bấm để xem các ga
+                          </span>
+                        </div>
+                      </div>
 
-                {(line.detailJa || line.detailEn) && (
-                  <p className="border-t border-slate-200/70 pt-2 text-[11px] leading-relaxed text-slate-600 dark:border-slate-800/80 dark:text-slate-300">
-                    {line.detailJa ?? line.detailEn}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span
+                          className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${getStatusBadgeClass(line.status)}`}
+                        >
+                          {line.statusLabel}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            togglePin(line.code);
+                          }}
+                          title={pinned ? "Bỏ ghim tuyến" : "Ghim tuyến hay đi"}
+                          aria-label={
+                            pinned ? `Bỏ ghim ${line.name}` : `Ghim ${line.name}`
+                          }
+                          className={`rounded-md p-1 text-sm leading-none transition ${
+                            pinned
+                              ? "text-amber-500 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/50"
+                              : "text-slate-400 hover:bg-slate-100 hover:text-amber-500 dark:hover:bg-slate-800"
+                          }`}
+                        >
+                          {pinned ? "★" : "☆"}
+                        </button>
+                      </div>
+                    </div>
+
+                    {(line.detailJa || line.detailEn) && (
+                      <p className="border-t border-slate-200/70 pt-2 text-[11px] leading-relaxed text-slate-600 dark:border-slate-800/80 dark:text-slate-300">
+                        {line.detailJa ?? line.detailEn}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+
+      {activeTab === "route" && (
+        <TransitRouteTab
+          stations={metadata?.stations ?? []}
+          metadataLoading={metadataLoading}
+          configured={metadata?.configured ?? data?.configured ?? false}
+        />
+      )}
+
+      {activeTab === "stations" && (
+        <TransitStationTab
+          stations={metadata?.stations ?? []}
+          metadataLoading={metadataLoading}
+          configured={metadata?.configured ?? data?.configured ?? false}
+          pinnedHubIds={pinnedStationHubIds}
+          onTogglePinStation={togglePinStation}
+          selectedHubId={selectedStationHubId}
+          onSelectHubId={setSelectedStationHubId}
+        />
+      )}
+
+      {selectedLineForModal && (
+        <TransitLineStationsModal
+          lineStatus={selectedLineForModal}
+          lineDetail={selectedLineDetail}
+          loading={metadataLoading}
+          onClose={() => setSelectedLineForModal(null)}
+          onSelectStation={(hubId) => {
+            setSelectedLineForModal(null);
+            setSelectedStationHubId(hubId);
+            setActiveTab("stations");
+          }}
+        />
       )}
     </section>
   );
