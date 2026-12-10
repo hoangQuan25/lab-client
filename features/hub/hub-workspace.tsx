@@ -51,9 +51,9 @@ function AuthenticatedHub({ authMode }: { authMode: "cognito" | "mock" }) {
         </div>
       )}
 
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-        {/* Sidebar (desktop) / Sticky tab bar (mobile) */}
-        <aside className="sticky top-16 z-20 w-full shrink-0 rounded-2xl border border-sky-200/80 bg-white/95 p-2 shadow-sm backdrop-blur lg:top-20 lg:z-auto lg:w-52 lg:bg-white/85 lg:p-3 dark:border-slate-800 dark:bg-slate-900/95 dark:lg:bg-slate-900/75">
+      <div className="flex flex-col gap-5 pb-24 lg:flex-row lg:items-start lg:pb-0">
+        {/* Sidebar (desktop) / Floating bottom dock (mobile) */}
+        <aside className="fixed inset-x-3 bottom-3 z-30 shrink-0 rounded-2xl border border-sky-300/90 bg-white/95 p-1.5 shadow-[0_8px_30px_rgba(15,23,42,0.18)] ring-1 ring-sky-500/15 backdrop-blur-md lg:sticky lg:inset-x-auto lg:bottom-auto lg:top-20 lg:z-auto lg:w-52 lg:border-sky-200/80 lg:bg-white/85 lg:p-3 lg:shadow-sm lg:ring-0 dark:border-sky-500/40 dark:bg-slate-800/95 dark:shadow-[0_12px_32px_rgba(0,0,0,0.65)] dark:ring-sky-400/20 dark:lg:border-slate-800 dark:lg:bg-slate-900/75 dark:lg:shadow-sm dark:lg:ring-0">
           <nav
             aria-label="Điều hướng chính"
             className="grid grid-cols-3 gap-1.5 lg:grid-cols-1"

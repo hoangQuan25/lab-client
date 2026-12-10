@@ -82,7 +82,7 @@ function StationSearchSelect({
       />
 
       {open && (
-        <ul className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+        <ul className="custom-scrollbar absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
           {filtered.length === 0 ? (
             <li className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
               Không tìm thấy ga phù hợp.

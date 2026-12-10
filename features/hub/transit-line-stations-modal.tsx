@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import type { TransitLineDetail, TransitLineStatus } from "@/types";
 
 interface TransitLineStationsModalProps {
@@ -19,19 +21,33 @@ export function TransitLineStationsModal({
 }: TransitLineStationsModalProps) {
   const stations = lineDetail?.stations ?? [];
 
-  return (
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  if (typeof document === "undefined") {
+    return null;
+  }
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label={`Danh sách ga tuyến ${lineStatus.name}`}
       onClick={onClose}
     >
       <div
-        className="flex max-h-[82vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900"
+        className="flex max-h-[82vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
             <span
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
@@ -61,7 +77,7 @@ export function TransitLineStationsModal({
           </button>
         </div>
 
-        <div className="overflow-y-auto p-4">
+        <div className="custom-scrollbar overflow-y-auto p-4">
           {loading && stations.length === 0 ? (
             <p className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
               Đang tải danh sách các ga...
@@ -118,6 +134,7 @@ export function TransitLineStationsModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

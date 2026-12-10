@@ -108,7 +108,7 @@ export function TransitStationTab({
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       {/* Left: station search & list */}
-      <div className="space-y-3 lg:col-span-5">
+      <div className={`space-y-3 lg:col-span-5 ${selectedHubId ? "hidden lg:block" : "block"}`}>
         <div className="flex flex-col gap-2">
           <input
             type="text"
@@ -144,7 +144,7 @@ export function TransitStationTab({
           </div>
         </div>
 
-        <div className="max-h-115 space-y-2 overflow-y-auto pr-1">
+        <div className="custom-scrollbar max-h-115 space-y-2 overflow-y-auto pr-1">
           {metadataLoading && stations.length === 0 ? (
             <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
               Đang tải danh sách nhà ga...
@@ -215,7 +215,16 @@ export function TransitStationTab({
       </div>
 
       {/* Right: selected station details + upcoming trains */}
-      <div className="lg:col-span-7">
+      <div className={`lg:col-span-7 ${selectedHubId ? "block" : "hidden lg:block"}`}>
+        {selectedHubId && (
+          <button
+            type="button"
+            onClick={() => onSelectHubId(null)}
+            className="mb-2.5 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-white lg:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            ← Danh sách ga
+          </button>
+        )}
         {!selectedHubId ? (
           <div className="flex h-full min-h-60 items-center justify-center rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
             Chọn một nhà ga ở danh sách bên trái để xem các tuyến đi qua và giờ tàu sắp tới.
@@ -311,7 +320,10 @@ export function TransitStationTab({
                               {train.destination && (
                                 <span>
                                   → {train.destination}
-                                  {train.destinationJa ? ` (${train.destinationJa})` : ""}
+                                  {train.destinationJa &&
+                                  train.destinationJa !== train.destination
+                                    ? ` (${train.destinationJa})`
+                                    : ""}
                                 </span>
                               )}
                               {train.platform && (
